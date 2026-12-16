@@ -1,0 +1,1149 @@
+[
+    {
+        "id": "tab-gh-main",
+        "type": "tab",
+        "label": "Умная теплица (oskolkov)",
+        "disabled": false,
+        "info": "Итоговый IoT-проект: панель оператора и визуализация Digital Twin умной теплицы."
+    },
+    {
+        "id": "mqtt-broker-hivemq",
+        "type": "mqtt-broker",
+        "name": "HiveMQ Public (mqtt-dashboard.com)",
+        "broker": "mqtt-dashboard.com",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "30",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "ui-base-gh",
+        "type": "ui-base",
+        "name": "Умная теплица",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "ui-theme-gh",
+        "type": "ui-theme",
+        "name": "Greenhouse Theme",
+        "colors": {
+            "surface": "#fcfcfd",
+            "primary": "#059669",
+            "bgPage": "#f1f5f9",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cbd5e1"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "8px",
+            "widgetGap": "10px"
+        }
+    },
+    {
+        "id": "ui-page-gh",
+        "type": "ui-page",
+        "name": "Умная теплица — oskolkov",
+        "ui": "ui-base-gh",
+        "path": "/",
+        "icon": "sprout",
+        "layout": "grid",
+            "theme": "ui-theme-gh",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "tabs": [],
+        "untabbedGroups": "tabs",
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "ui-group-climate",
+        "type": "ui-group",
+        "name": "Климат и агро-метрики",
+        "page": "ui-page-gh",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "ui-group-resources",
+        "type": "ui-group",
+        "name": "Почва, бак и энергия",
+        "page": "ui-page-gh",
+        "width": 6,
+        "height": 1,
+        "order": 2,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "ui-group-operator",
+        "type": "ui-group",
+        "name": "Пульт оператора (PIN)",
+        "page": "ui-page-gh",
+        "width": 12,
+        "height": 1,
+        "order": 3,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default",
+        "keepLoaded": false,
+        "tab": ""
+    },
+    {
+        "id": "mqtt-in-state",
+        "type": "mqtt in",
+        "z": "tab-gh-main",
+        "name": "greenhouse/state",
+        "topic": "fefu/oskolkov/greenhouse/state",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "mqtt-broker-hivemq",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 140,
+        "wires": [
+            [
+                "fn-parse-state"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt-in-avail",
+        "type": "mqtt in",
+        "z": "tab-gh-main",
+        "name": "greenhouse/availability",
+        "topic": "fefu/oskolkov/greenhouse/availability",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "mqtt-broker-hivemq",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 60,
+        "wires": [
+            [
+                "fn-avail-status"
+            ]
+        ]
+    },
+    {
+        "id": "fn-avail-status",
+        "type": "function",
+        "z": "tab-gh-main",
+        "name": "Статус LWT",
+        "func": "const st = (msg.payload && msg.payload.status) ? String(msg.payload.status).toUpperCase() : 'UNKNOWN';\nconst dev = (msg.payload && msg.payload.device_id) ? msg.payload.device_id : 'esp32';\nnode.status({ fill: st === 'ONLINE' ? 'green' : 'red', shape: 'dot', text: `${st} (${dev})` });\nreturn { payload: `${st} (устройство: ${dev})` };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 60,
+        "wires": [
+            [
+                "ui-text-lwt"
+            ]
+        ]
+    },
+    {
+        "id": "ui-text-lwt",
+        "type": "ui-text",
+        "z": "tab-gh-main",
+        "group": "ui-group-climate",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "Связь ESP32 (LWT)",
+        "label": "Связь (Birth/LWT):",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "Helvetica",
+        "fontSize": 14,
+        "color": "#0f172a",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 660,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "fn-parse-state",
+        "type": "function",
+        "z": "tab-gh-main",
+        "name": "Разбор Digital Twin",
+        "func": "const s = msg.payload || {};\nconst tel = s.telemetry || {};\nconst agro = s.agronomy || {};\nconst w = s.weather || {};\nconst alerts = s.alerts || [];\n\nconst temp = typeof tel.temp_c === 'number' ? tel.temp_c : null;\nconst hum = typeof tel.humidity_pct === 'number' ? tel.humidity_pct : null;\nconst soil = typeof tel.soil_moisture_pct === 'number' ? tel.soil_moisture_pct : null;\nconst light = typeof tel.light_pct === 'number' ? tel.light_pct : null;\nconst tank = typeof tel.water_tank_pct === 'number' ? tel.water_tank_pct : null;\nconst vpd = typeof agro.vpd_kpa === 'number' ? agro.vpd_kpa : null;\nconst sla = typeof agro.sla_pct === 'number' ? agro.sla_pct : null;\nconst kw = typeof agro.power_kw === 'number' ? agro.power_kw : 0;\n\nconst onlineTxt = s.online ? 'ONLINE' : 'OFFLINE';\nnode.status({ fill: s.online ? 'green' : 'red', shape: 'dot', text: `${onlineTxt} | ${s.mode || '—'} | SLA ${sla !== null ? sla + '%' : '—'}` });\n\nconst summary = `${s.mode || '—'} | Культура: ${s.crop_name_ru || '—'} | Точка росы: ${agro.dew_point_c ?? '—'}°C | Улица: ${w.temp_c ?? '—'}°C (осадки ${w.precip_prob_pct ?? 0}%)`;\nconst actuators = `Помпа: ${tel.pump_actual ? 'ВКЛ' : 'выкл'} | Обогрев: ${tel.heater_actual ? 'ВКЛ' : 'выкл'} | Вент: ${tel.fan_actual ? 'ВКЛ' : 'выкл'} | Свет: ${tel.light_actual ? 'ВКЛ' : 'выкл'} | Энергия: ${agro.energy_kwh ?? 0} кВт·ч`;\nconst alertTxt = alerts.length > 0 ? alerts.join('; ') : `Нет (${agro.anomaly || 'OK'})`;\n\nreturn [\n    temp !== null ? { payload: temp } : null,\n    hum !== null ? { payload: hum } : null,\n    vpd !== null ? { payload: vpd } : null,\n    sla !== null ? { payload: sla } : null,\n    { payload: summary },\n    soil !== null ? { payload: soil } : null,\n    tank !== null ? { payload: tank } : null,\n    light !== null ? { payload: light } : null,\n    { payload: kw },\n    { payload: actuators },\n    { payload: alertTxt }\n];",
+        "outputs": 11,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 380,
+        "y": 240,
+        "wires": [
+            [
+                "ui-g-temp"
+            ],
+            [
+                "ui-g-hum"
+            ],
+            [
+                "ui-g-vpd"
+            ],
+            [
+                "ui-g-sla"
+            ],
+            [
+                "ui-text-summary"
+            ],
+            [
+                "ui-g-soil"
+            ],
+            [
+                "ui-g-tank"
+            ],
+            [
+                "ui-g-light"
+            ],
+            [
+                "ui-g-power"
+            ],
+            [
+                "ui-text-actuators"
+            ],
+            [
+                "ui-text-alerts"
+            ]
+        ]
+    },
+    {
+        "id": "ui-g-temp",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "Температура, °C",
+        "group": "ui-group-climate",
+        "order": 2,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Температура, °C",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "°C",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#3b82f6",
+                "from": 0
+            },
+            {
+                "color": "#10b981",
+                "from": 18
+            },
+            {
+                "color": "#ef4444",
+                "from": 28
+            }
+        ],
+        "min": 0,
+        "max": 45,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 690,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "ui-g-hum",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "Влажность, %",
+        "group": "ui-group-climate",
+        "order": 3,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Влажность воздуха, %",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#f59e0b",
+                "from": 0
+            },
+            {
+                "color": "#10b981",
+                "from": 50
+            },
+            {
+                "color": "#3b82f6",
+                "from": 80
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 680,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "ui-g-vpd",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "VPD, кПа",
+        "group": "ui-group-climate",
+        "order": 4,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "VPD (дефицит влаги)",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "кПа",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#3b82f6",
+                "from": 0
+            },
+            {
+                "color": "#10b981",
+                "from": 0.5
+            },
+            {
+                "color": "#ef4444",
+                "from": 1.4
+            }
+        ],
+        "min": 0,
+        "max": 2.5,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 670,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "ui-g-sla",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "SLA, %",
+        "group": "ui-group-climate",
+        "order": 5,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "SLA здоровья, %",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#ef4444",
+                "from": 0
+            },
+            {
+                "color": "#f59e0b",
+                "from": 70
+            },
+            {
+                "color": "#10b981",
+                "from": 85
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 660,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "ui-text-summary",
+        "type": "ui-text",
+        "z": "tab-gh-main",
+        "group": "ui-group-climate",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "name": "Сводка режима и погоды",
+        "label": "Агро-сводка:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "Helvetica",
+        "fontSize": 13,
+        "color": "#0f172a",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 710,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "ui-g-soil",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "Почва, %",
+        "group": "ui-group-resources",
+        "order": 1,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Влажность почвы, %",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#ef4444",
+                "from": 0
+            },
+            {
+                "color": "#10b981",
+                "from": 40
+            },
+            {
+                "color": "#3b82f6",
+                "from": 80
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 670,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "ui-g-tank",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "Бак воды, %",
+        "group": "ui-group-resources",
+        "order": 2,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Бак воды, %",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#ef4444",
+                "from": 0
+            },
+            {
+                "color": "#f59e0b",
+                "from": 15
+            },
+            {
+                "color": "#10b981",
+                "from": 35
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 680,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "ui-g-light",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "Освещённость, %",
+        "group": "ui-group-resources",
+        "order": 3,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Освещённость, %",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "%",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#64748b",
+                "from": 0
+            },
+            {
+                "color": "#f59e0b",
+                "from": 40
+            },
+            {
+                "color": "#10b981",
+                "from": 65
+            }
+        ],
+        "min": 0,
+        "max": 100,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 690,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "ui-g-power",
+        "type": "ui-gauge",
+        "z": "tab-gh-main",
+        "name": "Мощность, кВт",
+        "group": "ui-group-resources",
+        "order": 4,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Мощность (лимит 1.5 кВт)",
+        "alwaysShowTitle": true,
+        "floatingTitlePosition": "top-left",
+        "units": "кВт",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "color": "#10b981",
+                "from": 0
+            },
+            {
+                "color": "#f59e0b",
+                "from": 1.1
+            },
+            {
+                "color": "#ef4444",
+                "from": 1.5
+            }
+        ],
+        "min": 0,
+        "max": 2,
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 680,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "ui-text-actuators",
+        "type": "ui-text",
+        "z": "tab-gh-main",
+        "group": "ui-group-resources",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "name": "Актуаторы",
+        "label": "Нагрузки:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "Helvetica",
+        "fontSize": 13,
+        "color": "#0f172a",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 670,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "ui-text-alerts",
+        "type": "ui-text",
+        "z": "tab-gh-main",
+        "group": "ui-group-resources",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "name": "Тревоги",
+        "label": "Тревоги / Аномалии:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "Helvetica",
+        "fontSize": 13,
+        "color": "#b91c1c",
+        "wrapText": true,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 660,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "btn-mode-auto",
+        "type": "ui-button",
+        "z": "tab-gh-main",
+        "group": "ui-group-operator",
+        "name": "Режим AUTO",
+        "label": "Режим AUTO",
+        "order": 1,
+        "width": 2,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"SET_MODE\",\"mode\":\"AUTO\"}",
+        "payloadType": "json",
+        "topic": "override",
+        "topicType": "str",
+        "buttonColor": "#059669",
+        "textColor": "#ffffff",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 150,
+        "y": 580,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "btn-mode-manual",
+        "type": "ui-button",
+        "z": "tab-gh-main",
+        "group": "ui-group-operator",
+        "name": "Режим MANUAL",
+        "label": "Режим MANUAL",
+        "order": 2,
+        "width": 2,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"SET_MODE\",\"mode\":\"MANUAL\"}",
+        "payloadType": "json",
+        "topic": "override",
+        "topicType": "str",
+        "buttonColor": "#d97706",
+        "textColor": "#ffffff",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 160,
+        "y": 620,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "btn-crop-tomato",
+        "type": "ui-button",
+        "z": "tab-gh-main",
+        "group": "ui-group-operator",
+        "name": "Томаты",
+        "label": "Томаты",
+        "order": 3,
+        "width": 2,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"SET_CROP\",\"crop\":\"tomato\"}",
+        "payloadType": "json",
+        "topic": "override",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 140,
+        "y": 660,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "btn-crop-basil",
+        "type": "ui-button",
+        "z": "tab-gh-main",
+        "group": "ui-group-operator",
+        "name": "Базилик",
+        "label": "Базилик",
+        "order": 4,
+        "width": 2,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"SET_CROP\",\"crop\":\"basil\"}",
+        "payloadType": "json",
+        "topic": "override",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 140,
+        "y": 700,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "btn-crop-strawberry",
+        "type": "ui-button",
+        "z": "tab-gh-main",
+        "group": "ui-group-operator",
+        "name": "Клубника",
+        "label": "Клубника",
+        "order": 5,
+        "width": 2,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"SET_CROP\",\"crop\":\"strawberry\"}",
+        "payloadType": "json",
+        "topic": "override",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 140,
+        "y": 740,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "btn-estop",
+        "type": "ui-button",
+        "z": "tab-gh-main",
+        "group": "ui-group-operator",
+        "name": "E-STOP",
+        "label": "E-STOP",
+        "order": 6,
+        "width": 2,
+        "height": 1,
+        "emulateClick": false,
+        "tooltip": "Аварийная остановка всех нагрузок",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "{\"action\":\"ESTOP\"}",
+        "payloadType": "json",
+        "topic": "override",
+        "topicType": "str",
+        "buttonColor": "#dc2626",
+        "textColor": "#ffffff",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 140,
+        "y": 780,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "sw-man-pump",
+        "type": "ui-switch",
+        "z": "tab-gh-main",
+        "name": "Помпа (ручн.)",
+        "label": "Помпа (ручн.)",
+        "group": "ui-group-operator",
+        "order": 7,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "decouple": false,
+        "topic": "pump",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 160,
+        "y": 840,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "sw-man-heater",
+        "type": "ui-switch",
+        "z": "tab-gh-main",
+        "name": "Обогрев (ручн.)",
+        "label": "Обогрев (ручн.)",
+        "group": "ui-group-operator",
+        "order": 8,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "decouple": false,
+        "topic": "heater",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 160,
+        "y": 880,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "sw-man-fan",
+        "type": "ui-switch",
+        "z": "tab-gh-main",
+        "name": "Вентилятор (ручн.)",
+        "label": "Вентилятор (ручн.)",
+        "group": "ui-group-operator",
+        "order": 9,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "decouple": false,
+        "topic": "fan",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 170,
+        "y": 920,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "sw-man-light",
+        "type": "ui-switch",
+        "z": "tab-gh-main",
+        "name": "Фитолампа (ручн.)",
+        "label": "Фитолампа (ручн.)",
+        "group": "ui-group-operator",
+        "order": 10,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "decouple": false,
+        "topic": "grow_light",
+        "topicType": "str",
+        "style": "",
+        "className": "",
+        "layout": "row-spread",
+        "clickableArea": "switch",
+        "onvalue": true,
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": false,
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "x": 170,
+        "y": 960,
+        "wires": [
+            [
+                "fn-build-override"
+            ]
+        ]
+    },
+    {
+        "id": "fn-build-override",
+        "type": "function",
+        "z": "tab-gh-main",
+        "name": "Сборка команды override",
+        "func": "const pin = env.get('OPERATOR_PIN') || '7749';\nlet cmd;\nif (typeof msg.payload === 'boolean') {\n    cmd = {\n        pin,\n        action: 'SET_ACTUATOR',\n        actuator: msg.topic,\n        value: msg.payload,\n        source: 'nodered-ui'\n    };\n} else {\n    cmd = Object.assign({}, msg.payload, { pin, source: 'nodered-ui' });\n}\nnode.status({ fill: 'blue', shape: 'dot', text: `${cmd.action} ${cmd.mode || cmd.crop || cmd.actuator || ''}` });\nreturn { payload: cmd };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 760,
+        "wires": [
+            [
+                "mqtt-out-override"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt-out-override",
+        "type": "mqtt out",
+        "z": "tab-gh-main",
+        "name": "greenhouse/override",
+        "topic": "fefu/oskolkov/greenhouse/override",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "mqtt-broker-hivemq",
+        "x": 730,
+        "y": 760,
+        "wires": []
+    }
+]
