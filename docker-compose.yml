@@ -1,0 +1,116 @@
+services:
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: iot_final_influxdb
+    ports:
+      - "127.0.0.1:8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_ADMIN_USER}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_ADMIN_PASS}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUX_BUCKET}
+      - DOCKER_INFLUXDB_INIT_RETENTION=30d
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUX_TOKEN}
+    volumes:
+      - influxdb_final_data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - greenhouse_net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana-oss:latest
+    container_name: iot_final_grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
+      - GF_USERS_DEFAULT_THEME=dark
+      - INFLUX_ORG=${INFLUX_ORG}
+      - INFLUX_BUCKET=${INFLUX_BUCKET}
+      - INFLUX_TOKEN=${INFLUX_TOKEN}
+    volumes:
+      - grafana_final_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    networks:
+      - greenhouse_net
+    restart: unless-stopped
+
+  nodered:
+    build: ./nodered
+    container_name: iot_final_nodered
+    ports:
+      - "${NODERED_HOST_PORT:-1881}:1880"
+    environment:
+      - TZ=Asia/Vladivostok
+      - OPERATOR_PIN=${OPERATOR_PIN}
+      - MQTT_PREFIX=${MQTT_PREFIX}
+    volumes:
+      - ./nodered/data:/data
+    networks:
+      - greenhouse_net
+    restart: unless-stopped
+
+  controller:
+    build: ./backend
+    container_name: iot_final_controller
+    command: ["python", "-u", "controller.py"]
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Vladivostok
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    networks:
+      - greenhouse_net
+    restart: unless-stopped
+
+  bot:
+    build: ./backend
+    container_name: iot_final_bot
+    command: ["python", "-u", "bot.py"]
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Vladivostok
+    depends_on:
+      - controller
+    networks:
+      - greenhouse_net
+    restart: unless-stopped
+
+  # Опциональный встроенный симулятор теплицы (запуск: docker compose --profile sim up -d)
+  # Используйте для тестов без Wokwi; при работе с реальным Wokwi ESP32 останавливайте этот контейнер!
+  simulator:
+    build: ./backend
+    container_name: iot_final_simulator
+    profiles: ["sim"]
+    command: ["python", "-u", "simulator.py"]
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Vladivostok
+    depends_on:
+      - controller
+    networks:
+      - greenhouse_net
+    restart: unless-stopped
+
+networks:
+  greenhouse_net:
+    driver: bridge
+
+volumes:
+  influxdb_final_data:
+  grafana_final_data:
