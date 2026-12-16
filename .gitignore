@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+nodered/data/.config*.json
+nodered/data/.flows.json.backup
+nodered/data/node_modules/
