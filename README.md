@@ -1,6 +1,6 @@
 # Autonomous IoT Smart Greenhouse (`iot-smart-greenhouse`)
 
-A full-stack, fault-tolerant **Smart Greenhouse / City-Farm IoT system** built around an **ESP32 (Wokwi MicroPython)** edge node, **MQTT (Birth / LWT / Device Twin)**, a **Python Rule Engine & Agronomy Analytics backend**, **Open-Meteo weather adaptation**, **InfluxDB 2.7**, **Grafana**, **Node-RED 5.0 (FlowFuse Dashboard 2.0)**, and a **PIN-protected interactive Telegram Bot**.
+A full-stack, fault-tolerant **Smart Greenhouse / City-Farm IoT system** built around an **ESP32 (Wokwi MicroPython)** edge node, **MQTT (Birth / LWT / Device Twin)**, a **Python 3.13 Rule Engine & Agronomy Analytics backend**, **Open-Meteo weather adaptation**, **InfluxDB 2.10**, **Grafana**, **Node-RED 5.0 (FlowFuse Dashboard 2.0)**, and a **PIN-protected interactive Telegram Bot**.
 
 ## Architecture
 
@@ -22,7 +22,7 @@ A full-stack, fault-tolerant **Smart Greenhouse / City-Farm IoT system** built a
         |                               |                                   |
         v                               v                                   v
 +---------------+           +-----------------------+           +-----------------------+
-| InfluxDB 2.7  |           | Node-RED 5.0          |           | Telegram Bot (bot.py) |
+| InfluxDB 2.10 |           | Node-RED 5.0          |           | Telegram Bot (bot.py) |
 | & Grafana     |           | FlowFuse Dashboard 2.0|           | - Inline Control UI   |
 | (6 Panels)    |           | (Port 1881)           |           | - Push Alerts (HTML)  |
 +---------------+           +-----------------------+           +-----------------------+
@@ -31,6 +31,7 @@ A full-stack, fault-tolerant **Smart Greenhouse / City-Farm IoT system** built a
 ## Key Features
 
 ### 1. Edge Intelligence & Failsafes on ESP32 (`wokwi/main.py`)
+- **Modern MicroPython APIs**: uses `adc.read_u16()`, `PWM.duty_u16()`, and standard `json` / `binascii` modules on the latest Wokwi ESP32 MicroPython runtime.
 - **Non-blocking Wi-Fi & MQTT Auto-Reconnect**: `mqtt_try_connect()` runs asynchronously every `3 s` on disconnect, accompanied by active `client.ping()` keepalive every `15 s` and fresh client IDs per reconnect so local safety logic never freezes during network drops.
 - **Dry-Run Pump Protection**: blocks water pump activation whenever `water_tank_pct < 10%` (`DRY_RUN_BLOCK`).
 - **Pump Max Runtime Guard**: caps continuous irrigation at `30 s` followed by a mandatory `20 s` cooldown (`PUMP_MAX_TIME` / `PUMP_COOLDOWN`).
@@ -49,15 +50,15 @@ A full-stack, fault-tolerant **Smart Greenhouse / City-Farm IoT system** built a
 
 ### 3. Dashboards, Time-Series Storage & Telegram Operator Control
 - **Node-RED 5.0 + FlowFuse Dashboard 2.0 (`nodered/`)**: live gauges (`Temperature`, `Humidity`, `VPD`, `SLA %`, `Soil Moisture`, `Water Tank`, `Light`, `Power kW`), LWT connection status, and PIN-authenticated operator controls (`AUTO / MANUAL`, crop selector, manual switches, `E-STOP`).
-- **InfluxDB 2.7 + Grafana (`grafana/`)**: auto-provisioned Flux datasource and a 6-panel dashboard tracking air/outside/dew-point temperatures, moisture/tank levels, VPD & SLA, light & power, actuator timelines, and current summary stats.
+- **InfluxDB 2.10 + Grafana (`grafana/`)**: auto-provisioned Flux datasource and a 6-panel dashboard tracking air/outside/dew-point temperatures, moisture/tank levels, VPD & SLA, light & power, actuator timelines, and current summary stats.
 - **Telegram Bot (`backend/bot.py`)**: HTML-formatted alerts (LWT offline/online, low tank, mold risk, critical temperature, sensor anomaly, PIN lockout) plus `/status` Inline Keyboard menu, `/auth <PIN>` 10-minute operator session, `/report`, and direct PIN commands (`/auto`, `/manual`, `/crop`, `/pump`, `/heater`, `/fan`, `/light`, `/estop`).
 
 ## Tech Stack
 
 - **Edge / Hardware Simulation**: Wokwi ESP32 DevKit v4, MicroPython, `umqtt.simple`, DHT22, ADCs, PWM buzzer
 - **Messaging**: MQTT v3.1.1 (`mqtt-dashboard.com` public HiveMQ broker, QoS 0/1, Retain, Birth/LWT)
-- **Backend**: Python 3.12, `paho-mqtt` v2, `pydantic` v2, `influxdb-client`, `pyTelegramBotAPI`, `requests`
-- **Time-Series & Visualization**: InfluxDB 2.7, Grafana OSS, Node-RED 5.0.10 + `@flowfuse/node-red-dashboard`
+- **Backend**: Python 3.13, `paho-mqtt` >= 2.2, `pydantic` >= 2.10, `influxdb-client` >= 1.49, `pyTelegramBotAPI` >= 4.30, `requests`
+- **Time-Series & Visualization**: InfluxDB 2.10, Grafana OSS, Node-RED 5.0.10 + `@flowfuse/node-red-dashboard`
 - **Orchestration**: Docker & Docker Compose
 
 ## Repository Structure
@@ -66,13 +67,13 @@ A full-stack, fault-tolerant **Smart Greenhouse / City-Farm IoT system** built a
 .
 ├── .env.example                 # Environment variable template (copy to .env)
 ├── .gitignore
-├── docker-compose.yml           # InfluxDB, Grafana, Node-RED, Controller, Bot, optional Simulator
+├── docker-compose.yml           # InfluxDB 2.10, Grafana, Node-RED, Controller, Bot, optional Simulator
 ├── wokwi/
 │   ├── diagram.json             # Wokwi ESP32 wiring schematic (DHT22, 2x pots, LDR, 4x LEDs, buzzer)
 │   ├── main.py                  # MicroPython firmware with Edge failsafes & non-blocking reconnect
 │   └── wokwi.toml               # Wokwi simulator config
 ├── backend/
-│   ├── Dockerfile
+│   ├── Dockerfile               # Python 3.13-slim image
 │   ├── requirements.txt
 │   ├── config.py                # Env settings, MQTT topics, power budget, crop presets
 │   ├── controller.py            # Rule Engine, VPD/SLA physics, Open-Meteo, InfluxDB & alerts

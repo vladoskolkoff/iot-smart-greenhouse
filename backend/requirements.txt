@@ -1,6 +1,6 @@
-paho-mqtt>=2.0.0
-pydantic>=2.6.0
-influxdb-client>=1.40.0
-pyTelegramBotAPI>=4.16.0
-requests>=2.31.0
-python-dotenv>=1.0.1
+paho-mqtt>=2.2.0
+pydantic>=2.10.0
+influxdb-client>=1.49.0
+pyTelegramBotAPI>=4.30.0
+requests>=2.32.0
+python-dotenv>=1.2.0
