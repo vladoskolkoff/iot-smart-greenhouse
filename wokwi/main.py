@@ -23,8 +23,8 @@
 import network
 import time
 import machine
-import ubinascii
-import ujson
+import binascii
+import json
 from machine import Pin, ADC, PWM
 import dht
 from umqtt.simple import MQTTClient
@@ -60,22 +60,16 @@ FAILSAFE_RU = {
 # Датчики
 dht_sensor = dht.DHT22(Pin(15))
 
-adc_soil = ADC(Pin(34))
-adc_soil.atten(ADC.ATTN_11DB)
-
-adc_light = ADC(Pin(35))
-adc_light.atten(ADC.ATTN_11DB)
-
-adc_tank = ADC(Pin(32))
-adc_tank.atten(ADC.ATTN_11DB)
+adc_soil = ADC(Pin(34), atten=ADC.ATTN_11DB)
+adc_light = ADC(Pin(35), atten=ADC.ATTN_11DB)
+adc_tank = ADC(Pin(32), atten=ADC.ATTN_11DB)
 
 # Актуаторы
 pin_pump = Pin(26, Pin.OUT)
 pin_heater = Pin(27, Pin.OUT)
 pin_fan = Pin(14, Pin.OUT)
 pin_light = Pin(13, Pin.OUT)
-buzzer_pwm = PWM(Pin(25))
-buzzer_pwm.duty(0)
+buzzer_pwm = PWM(Pin(25), freq=1200, duty_u16=0)
 
 desired = {
     "pump": False,
@@ -105,7 +99,7 @@ sta_if = network.WLAN(network.STA_IF)
 
 
 def make_client_id():
-    uid = ubinascii.hexlify(machine.unique_id())
+    uid = binascii.hexlify(machine.unique_id())
     return b"wokwi-gh-oskolkov-" + uid + b"-" + str(time.ticks_ms()).encode()
 
 
@@ -114,8 +108,8 @@ def on_off(val):
 
 
 def adc_to_pct(adc_obj):
-    raw = adc_obj.read()
-    pct = (raw / 4095.0) * 100.0
+    raw = adc_obj.read_u16()
+    pct = (raw / 65535.0) * 100.0
     if pct < 0.0:
         pct = 0.0
     elif pct > 100.0:
@@ -126,9 +120,9 @@ def adc_to_pct(adc_obj):
 def set_buzzer(active):
     if active:
         buzzer_pwm.freq(1200)
-        buzzer_pwm.duty(256)
+        buzzer_pwm.duty_u16(32768)
     else:
-        buzzer_pwm.duty(0)
+        buzzer_pwm.duty_u16(0)
 
 
 def apply_actuators(temp_c, tank_pct):
@@ -203,7 +197,7 @@ def on_message(topic, msg):
     global desired, last_mqtt_ok
     last_mqtt_ok = time.time()
     try:
-        data = ujson.loads(msg.decode())
+        data = json.loads(msg.decode())
         if isinstance(data, dict):
             for k in ("pump", "heater", "fan", "grow_light", "alarm"):
                 if k in data:
@@ -262,10 +256,10 @@ def mqtt_try_connect():
         print("[MQTT] Подключение к брокеру", MQTT_BROKER, "...")
         c = MQTTClient(make_client_id(), MQTT_BROKER, port=MQTT_PORT, keepalive=30)
         c.set_callback(on_message)
-        lwt_payload = ujson.dumps({"status": "offline", "device_id": "esp32-greenhouse"})
+        lwt_payload = json.dumps({"status": "offline", "device_id": "esp32-greenhouse"})
         c.set_last_will(TOPIC_AVAIL, lwt_payload, retain=True, qos=1)
         c.connect()
-        birth_payload = ujson.dumps({"status": "online", "device_id": "esp32-greenhouse"})
+        birth_payload = json.dumps({"status": "online", "device_id": "esp32-greenhouse"})
         c.publish(TOPIC_AVAIL, birth_payload, retain=True, qos=1)
         c.subscribe(TOPIC_DESIRED, qos=1)
         client = c
@@ -341,7 +335,7 @@ while True:
         )
 
         if mqtt_connected and (snapshot != prev_snapshot or (now - last_sent) >= HEARTBEAT_S):
-            payload = ujson.dumps({
+            payload = json.dumps({
                 "device_id": "esp32-greenhouse",
                 "temp_c": last_temp,
                 "humidity_pct": last_hum,

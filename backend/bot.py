@@ -73,7 +73,7 @@ while True:
 
 mqtt_client.loop_start()
 
-bot = telebot.TeleBot(config.TELEGRAM_BOT_TOKEN)
+bot = telebot.TeleBot(config.TELEGRAM_BOT_TOKEN, parse_mode="HTML")
 
 
 def is_authorized(chat_id: int) -> bool:
@@ -213,7 +213,7 @@ def cmd_help(message):
         "- <code>/pump &lt;on|off&gt; &lt;PIN&gt;</code>, <code>/heater &lt;on|off&gt; &lt;PIN&gt;</code>\n"
         "- <code>/fan &lt;on|off&gt; &lt;PIN&gt;</code>, <code>/light &lt;on|off&gt; &lt;PIN&gt;</code>"
     )
-    bot.reply_to(message, text, parse_mode="HTML")
+    bot.reply_to(message, text)
 
 
 @bot.message_handler(commands=["status"])
@@ -221,7 +221,6 @@ def cmd_status(message):
     bot.send_message(
         message.chat.id,
         format_status_text(message.chat.id),
-        parse_mode="HTML",
         reply_markup=build_keyboard(),
     )
 
@@ -242,14 +241,14 @@ def cmd_report(message):
         f"- Аномалия датчиков: <code>{html.escape(str(agro.get('anomaly', 'OK')))}</code>\n"
         f"- Отклонённых пакетов: <code>{sec.get('bad_packets', 0)}</code>"
     )
-    bot.reply_to(message, text, parse_mode="HTML")
+    bot.reply_to(message, text)
 
 
 @bot.message_handler(commands=["auth"])
 def cmd_auth(message):
     parts = message.text.strip().split()
     if len(parts) < 2:
-        bot.reply_to(message, "Использование: <code>/auth &lt;PIN&gt;</code>", parse_mode="HTML")
+        bot.reply_to(message, "Использование: <code>/auth &lt;PIN&gt;</code>")
         return
     pin = parts[1].strip()
     if pin != config.OPERATOR_PIN:
@@ -261,7 +260,6 @@ def cmd_auth(message):
     bot.send_message(
         message.chat.id,
         format_status_text(message.chat.id),
-        parse_mode="HTML",
         reply_markup=build_keyboard(),
     )
 
@@ -284,7 +282,7 @@ def cmd_mode_pin(message):
     cmd = message.text.strip().split()[0].lstrip("/").upper()
     args = _require_pin_arg(message, 1)
     if not args:
-        bot.reply_to(message, f"Укажите PIN: <code>/{cmd.lower()} &lt;PIN&gt;</code>", parse_mode="HTML")
+        bot.reply_to(message, f"Укажите PIN: <code>/{cmd.lower()} &lt;PIN&gt;</code>")
         return
     pin = args[0]
     if cmd == "ESTOP":
@@ -294,7 +292,6 @@ def cmd_mode_pin(message):
     bot.reply_to(
         message,
         f"Команда <code>{cmd}</code> отправлена в <code>{html.escape(config.TOPIC_OVERRIDE)}</code>.",
-        parse_mode="HTML",
     )
 
 
@@ -305,12 +302,11 @@ def cmd_crop(message):
         bot.reply_to(
             message,
             "Пример: <code>/crop tomato 7749</code> (tomato | basil | strawberry)",
-            parse_mode="HTML",
         )
         return
     crop, pin = args[0].lower(), args[1]
     publish_override({"pin": pin, "action": "SET_CROP", "crop": crop, "source": "telegram-cmd"})
-    bot.reply_to(message, f"Запрос смены культуры на <code>{crop}</code> отправлен.", parse_mode="HTML")
+    bot.reply_to(message, f"Запрос смены культуры на <code>{crop}</code> отправлен.")
 
 
 @bot.message_handler(commands=["pump", "heater", "fan", "light"])
@@ -319,7 +315,7 @@ def cmd_actuator(message):
     actuator = "grow_light" if raw_cmd == "light" else raw_cmd
     args = _require_pin_arg(message, 2)
     if not args or args[0].lower() not in ("on", "off"):
-        bot.reply_to(message, f"Пример: <code>/{raw_cmd} on 7749</code>", parse_mode="HTML")
+        bot.reply_to(message, f"Пример: <code>/{raw_cmd} on 7749</code>")
         return
     val = args[0].lower() == "on"
     pin = args[1]
@@ -329,7 +325,6 @@ def cmd_actuator(message):
     bot.reply_to(
         message,
         f"Команда <code>{actuator} -&gt; {'ON' if val else 'OFF'}</code> отправлена в <code>{html.escape(config.TOPIC_OVERRIDE)}</code>.",
-        parse_mode="HTML",
     )
 
 
@@ -345,7 +340,6 @@ def on_callback(call):
                 format_status_text(chat_id),
                 chat_id,
                 call.message.message_id,
-                parse_mode="HTML",
                 reply_markup=build_keyboard(),
             )
         except Exception:
@@ -387,7 +381,6 @@ def on_callback(call):
             format_status_text(chat_id),
             chat_id,
             call.message.message_id,
-            parse_mode="HTML",
             reply_markup=build_keyboard(),
         )
     except Exception:
