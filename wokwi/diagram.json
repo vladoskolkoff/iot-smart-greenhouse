@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "author": "oskolkov",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 40,
+      "left": 240,
+      "attrs": { "env": "micropython-20231227-v1.22.0" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -110,
+      "left": 450,
+      "attrs": { "temperature": "23.5", "humidity": "65" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_soil",
+      "top": -100,
+      "left": 40,
+      "attrs": { "label": "Влажность почвы" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot_tank",
+      "top": 40,
+      "left": 40,
+      "attrs": { "label": "Уровень бака" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": 180,
+      "left": -10,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_pump",
+      "top": 310,
+      "left": 180,
+      "attrs": { "color": "blue", "label": "Помпа (GPIO26)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_pump",
+      "top": 360,
+      "left": 175,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_heat",
+      "top": 310,
+      "left": 260,
+      "attrs": { "color": "red", "label": "Обогрев (GPIO27)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_heat",
+      "top": 360,
+      "left": 255,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan",
+      "top": 310,
+      "left": 340,
+      "attrs": { "color": "green", "label": "Вентилятор (GPIO14)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_fan",
+      "top": 360,
+      "left": 335,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_light",
+      "top": 310,
+      "left": 420,
+      "attrs": { "color": "yellow", "label": "Фитолампа (GPIO13)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_light",
+      "top": 360,
+      "left": 415,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 190,
+      "left": 460,
+      "attrs": { "volume": "0.5" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "dht1:GND", "esp:GND.2", "black", [ "v0" ] ],
+    [ "dht1:SDA", "esp:15", "green", [ "v0" ] ],
+
+    [ "pot_soil:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot_soil:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "pot_soil:SIG", "esp:34", "orange", [ "v0" ] ],
+
+    [ "pot_tank:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "pot_tank:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "pot_tank:SIG", "esp:32", "blue", [ "v0" ] ],
+
+    [ "ldr1:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "ldr1:GND", "esp:GND.1", "black", [ "v0" ] ],
+    [ "ldr1:AO", "esp:35", "gold", [ "v0" ] ],
+
+    [ "esp:26", "r_pump:1", "blue", [ "v0" ] ],
+    [ "r_pump:2", "led_pump:A", "blue", [ "v0" ] ],
+    [ "led_pump:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:27", "r_heat:1", "red", [ "v0" ] ],
+    [ "r_heat:2", "led_heat:A", "red", [ "v0" ] ],
+    [ "led_heat:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:14", "r_fan:1", "green", [ "v0" ] ],
+    [ "r_fan:2", "led_fan:A", "green", [ "v0" ] ],
+    [ "led_fan:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:13", "r_light:1", "gold", [ "v0" ] ],
+    [ "r_light:2", "led_light:A", "gold", [ "v0" ] ],
+    [ "led_light:C", "esp:GND.1", "black", [ "v0" ] ],
+
+    [ "esp:25", "bz1:2", "purple", [ "v0" ] ],
+    [ "bz1:1", "esp:GND.2", "black", [ "v0" ] ]
+  ],
+  "dependencies": {}
+}
